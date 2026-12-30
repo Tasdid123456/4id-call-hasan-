@@ -33,17 +33,39 @@ jobs:
       - name: Build HasanAutoCall APK
         run: gradle -p HasanAutoCall assembleDebug
 
-      - name: Build HasanAdmin APK
-        run: gradle -p HasanAdmin assembleDebug
-
       - name: Upload HasanAutoCall APK
         uses: actions/upload-artifact@v4
         with:
           name: HasanAutoCall-APK
           path: HasanAutoCall/app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Find HasanAdmin Gradle Project
+        id: find_admin
+        run: |
+          if [ -d "HasanAdmin" ]; then
+            echo "HasanAdmin folder contents:"
+            ls -la HasanAdmin
+            SETTINGS=$(find HasanAdmin -maxdepth 3 \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "settings.gradle.dcl" \) | head -n 1)
+            if [ -n "$SETTINGS" ]; then
+              ADMIN_DIR=$(dirname "$SETTINGS")
+              echo "Found HasanAdmin Gradle project in: $ADMIN_DIR"
+              echo "dir=$ADMIN_DIR" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::No settings.gradle found inside HasanAdmin. Skipping HasanAdmin APK build."
+              echo "dir=" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "::warning::HasanAdmin directory not found in repo."
+            echo "dir=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build HasanAdmin APK
+        if: steps.find_admin.outputs.dir != ''
+        run: gradle -p "${{ steps.find_admin.outputs.dir }}" assembleDebug
+
       - name: Upload HasanAdmin APK
+        if: steps.find_admin.outputs.dir != ''
         uses: actions/upload-artifact@v4
         with:
           name: HasanAdmin-APK
-          path: HasanAdmin/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.find_admin.outputs.dir }}/app/build/outputs/apk/debug/*.apk
