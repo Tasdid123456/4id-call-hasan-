@@ -1,0 +1,49 @@
+name: Build Hasan Auto Call & Admin APKs
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Download App Icon for HasanAutoCall
+        run: |
+          mkdir -p HasanAutoCall/app/src/main/res/mipmap-xxxhdpi
+          curl -L -f "https://myalor-hawa.shop/uploads/1798540766_file_00000000868492119e224f6a2953e4f2.png" \
+            -o HasanAutoCall/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png || \
+          python3 -c "import zlib,struct; w=192; h=192; raw=b''.join(b'\x00'+b'\x00\xe5\xff\xff'*w for _ in range(h)); chunk=lambda t,d: struct.pack('!I',len(d))+t+d+struct.pack('!I',zlib.crc32(t+d)&0xffffffff); open('HasanAutoCall/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png','wb').write(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('!2I5B',w,h,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b''))"
+
+      - name: Build HasanAutoCall APK
+        run: gradle -p HasanAutoCall assembleDebug
+
+      - name: Build HasanAdmin APK
+        run: gradle -p HasanAdmin assembleDebug
+
+      - name: Upload HasanAutoCall APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HasanAutoCall-APK
+          path: HasanAutoCall/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload HasanAdmin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HasanAdmin-APK
+          path: HasanAdmin/app/build/outputs/apk/debug/app-debug.apk
